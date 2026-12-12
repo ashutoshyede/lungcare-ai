@@ -1,0 +1,90 @@
+"""Login and sign-up.
+Real mode: Supabase Auth (needs SUPABASE_URL and SUPABASE_KEY in Streamlit secrets).
+Demo mode: used when those secrets are missing. It accepts any valid-looking email, so it is NOT secure."""
+import os
+import re
+import requests
+import streamlit as st
+
+
+def _get(name):
+    try:
+        return st.secrets[name]
+    except Exception:
+        return os.environ.get(name, "")
+
+
+def real_auth_ready():
+    return bool(_get("SUPABASE_URL") and _get("SUPABASE_KEY"))
+
+
+def _valid(email, password):
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email or ""):
+        return "Please enter a valid email address."
+    if len(password or "") < 6:
+        return "Password must be at least 6 characters."
+    return ""
+
+
+def _call(path, email, password):
+    url = _get("SUPABASE_URL").rstrip("/") + path
+    r = requests.post(url, headers={"apikey": _get("SUPABASE_KEY"), "Content-Type": "application/json"},
+                      json={"email": email, "password": password}, timeout=20)
+    return r.status_code, (r.json() if r.content else {})
+
+
+def _start_session(email):
+    st.session_state.user = {"email": email, "name": email.split("@")[0].replace(".", " ").title()}
+
+
+def login(email, password):
+    """Returns (ok, message)."""
+    email = (email or "").strip().lower()
+    err = _valid(email, password)
+    if err:
+        return False, err
+    if not real_auth_ready():
+        _start_session(email)
+        return True, ""
+    try:
+        code, data = _call("/auth/v1/token?grant_type=password", email, password)
+    except requests.RequestException:
+        return False, "Could not reach the login service. Please try again."
+    if code == 200 and data.get("access_token"):
+        _start_session(email)
+        return True, ""
+    return False, data.get("error_description") or data.get("msg") or "Login failed. Check your email and password."
+
+
+def signup(email, password):
+    """Returns (ok, message)."""
+    email = (email or "").strip().lower()
+    err = _valid(email, password)
+    if err:
+        return False, err
+    if not real_auth_ready():
+        _start_session(email)
+        return True, ""
+    try:
+        code, data = _call("/auth/v1/signup", email, password)
+    except requests.RequestException:
+        return False, "Could not reach the sign-up service. Please try again."
+    if code == 200:
+        if data.get("access_token"):
+            _start_session(email)
+            return True, ""
+        return False, "Account created. Check your email to confirm it, then log in."
+    return False, data.get("msg") or data.get("error_description") or "Sign-up failed."
+
+
+def is_logged_in():
+    return bool(st.session_state.get("user"))
+
+
+def user_name():
+    return (st.session_state.get("user") or {}).get("name", "there")
+
+
+def logout():
+    for k in ("user", "messages", "awaiting_patient"):
+        st.session_state.pop(k, None)
