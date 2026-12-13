@@ -14,7 +14,7 @@ def show():
     st.subheader("Patient details")
     c1, c2 = st.columns(2)
     with c1:
-        age = st.number_input("Age (years)", min_value=18, max_value=100, value=65)
+        age = st.slider("Age (years)", min_value=18, max_value=100, value=65)
         sex = st.selectbox("Sex", ["Male", "Female"])
     with c2:
         stage = st.selectbox("Stage", ["I", "II", "III", "IV"])
