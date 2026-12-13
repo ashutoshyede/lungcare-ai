@@ -56,7 +56,16 @@ div.stButton > button, div[data-testid="stFormSubmitButton"] > button {border-ra
        padding: 0.6rem 1.2rem; border: 1.5px solid var(--brand); color: var(--brand); background: var(--card);}
 div.stButton > button[kind="primary"], div[data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"] {
        background: #0F766E; color: #FFFFFF; border: none;}
-div.stButton > button[kind="primary"]:hover {background: #16A34A;}
+div.stButton > button[kind="primary"] {
+       background: linear-gradient(135deg, #0F766E 0%, #16A34A 100%); color: #FFFFFF; border: none;
+       min-height: 64px; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.6px;
+       border-radius: 18px; box-shadow: 0 8px 22px var(--shadow); transition: transform .15s ease, box-shadow .15s ease;}
+div.stButton > button[kind="primary"] p {font-size: 1.25rem; font-weight: 800; color: #FFFFFF !important;}
+div.stButton > button[kind="primary"]:hover {background: linear-gradient(135deg, #16A34A 0%, #0F766E 100%);
+       transform: translateY(-2px); box-shadow: 0 12px 28px var(--shadow);}
+/* survival numbers: bigger and bolder */
+div[data-testid="stMetricValue"] {font-size: 2.6rem !important; font-weight: 900 !important; letter-spacing: -0.5px;}
+div[data-testid="stMetricLabel"] p {font-weight: 700; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.8px;}
 input, textarea, div[data-baseweb="select"] > div {border-radius: 12px !important;}
 
 /* age slider */
