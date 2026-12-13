@@ -20,7 +20,8 @@ if not auth.is_logged_in():
 
 # ---------------------------------------------------------------- sidebar (settings)
 with st.sidebar:
-    st.markdown(f"**Signed in as** {st.session_state.user['email']}")
+    st.markdown("**Signed in as**")
+    st.text(st.session_state.user["email"])
     if st.button("Log out"):
         auth.logout()
         st.rerun()
