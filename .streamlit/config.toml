@@ -1,3 +1,16 @@
 [theme]
-primaryColor = "#0F766E"
 font = "sans serif"
+
+[theme.light]
+primaryColor = "#0F766E"
+backgroundColor = "#F0FDFA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1F2937"
+linkColor = "#075985"
+
+[theme.dark]
+primaryColor = "#2DD4BF"
+backgroundColor = "#0B1B1A"
+secondaryBackgroundColor = "#12302D"
+textColor = "#E5F4F1"
+linkColor = "#7DD3FC"
