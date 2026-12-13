@@ -12,15 +12,27 @@ def show():
         st.stop()
 
     st.subheader("Patient details")
-    c1, c2 = st.columns(2)
-    with c1:
-        age = st.slider("Age (years)", min_value=18, max_value=100, value=65)
-        sex = st.selectbox("Sex", ["Male", "Female"])
-    with c2:
-        stage = st.selectbox("Stage", ["I", "II", "III", "IV"])
-        cancer_type = st.selectbox("Cancer type", ["Adenocarcinoma (LUAD)", "Squamous cell (LUSC)"])
+    if "age_num" not in st.session_state:
+        st.session_state.age_num = 65
+        st.session_state.age_sld = 65
 
-    if st.button("Estimate survival", type="primary"):
+    def _num_changed():
+        st.session_state.age_sld = st.session_state.age_num
+
+    def _sld_changed():
+        st.session_state.age_num = st.session_state.age_sld
+
+    st.number_input("Age (years)", min_value=18, max_value=100, step=1, key="age_num", on_change=_num_changed)
+    st.slider("Drag to change age", min_value=18, max_value=100, key="age_sld", on_change=_sld_changed,
+              label_visibility="collapsed")
+    age = st.session_state.age_num
+
+    c1, c2, c3 = st.columns(3)
+    sex = c1.selectbox("Sex", ["Male", "Female"])
+    stage = c2.selectbox("Stage", ["I", "II", "III", "IV"])
+    cancer_type = c3.selectbox("Cancer type", ["Adenocarcinoma (LUAD)", "Squamous cell (LUSC)"])
+
+    if st.button("Estimate survival  →", type="primary", use_container_width=True):
         fn = predict_curve(age, sex, stage, cancer_type)
 
         st.subheader("Estimated survival probability")
