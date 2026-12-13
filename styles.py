@@ -4,25 +4,10 @@ import streamlit as st
 
 CSS = """
 <style>
-:root {
-  --bg: #F0FDFA; --card: #FFFFFF; --ink: #1F2937; --muted: #6B7280;
-  --brand: #0F766E; --brand2: #14B8A6; --accent: #16A34A; --link: #075985;
-  --border: rgba(15,118,110,0.18); --shadow: rgba(15,118,110,0.10);
-  --pill-bg: #FFFFFF; --pill-ink: #0F766E; --pill-on-bg: #0F766E; --pill-on-ink: #FFFFFF;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0B1B1A; --card: #12302D; --ink: #E5F4F1; --muted: #9DB8B3;
-    --brand: #2DD4BF; --brand2: #0F766E; --accent: #4ADE80; --link: #7DD3FC;
-    --border: rgba(45,212,191,0.28); --shadow: rgba(0,0,0,0.35);
-    --pill-bg: #12302D; --pill-ink: #99F6E4; --pill-on-bg: #14B8A6; --pill-on-ink: #06201D;
-  }
-}
+/*VARS*/
 
-.stApp {background: var(--bg); color: var(--ink);}
 .block-container {padding-top: 1.2rem; padding-bottom: 7rem; max-width: 760px;}
 h1, h2, h3 {color: var(--brand); font-weight: 800;}
-.stApp p, .stApp label, .stApp li, .stApp span {color: inherit;}
 a {color: var(--link); text-decoration: none;}
 header[data-testid="stHeader"] {background: transparent;}
 
@@ -44,18 +29,22 @@ div[data-testid="stExpander"] {background: var(--card); border-radius: 16px; bor
 div[data-testid="stAlert"] {border-radius: 16px;}
 
 /* navigation: three comfortable rounded buttons in a row */
-div[data-testid="stMain"] div[role="radiogroup"] {display: flex; gap: 10px; width: 100%;}
-div[data-testid="stMain"] div[role="radiogroup"] label {flex: 1; justify-content: center; text-align: center;
+div[data-testid="stElementContainer"]:has(> div[data-testid="stRadio"]) {width: 100% !important;}
+div[data-testid="stRadio"] {width: 100%;}
+div[data-testid="stRadioGroup"] {display: flex !important; flex-wrap: nowrap !important; gap: 10px; width: 100% !important;}
+div[data-testid="stRadioGroup"] > div {flex: 1 1 0 !important; min-width: 0; margin: 0 !important;}
+div[data-testid="stRadioGroup"] label[data-testid="stRadioOption"] {width: 100%; justify-content: center;
        background: var(--pill-bg); border-radius: 16px; padding: 12px 8px; min-height: 52px;
        border: 1.5px solid var(--border); cursor: pointer; box-shadow: 0 3px 10px var(--shadow);
-       transition: all .15s ease;}
-div[data-testid="stMain"] div[role="radiogroup"] label:hover {border-color: var(--brand);}
-div[data-testid="stMain"] div[role="radiogroup"] label > div:first-child {display: none;}
-div[data-testid="stMain"] div[role="radiogroup"] label p {font-weight: 700; font-size: 1.05rem; margin: 0;
-       color: var(--pill-ink) !important;}
-div[data-testid="stMain"] div[role="radiogroup"] label:has(input:checked) {background: var(--pill-on-bg);
-       border-color: var(--pill-on-bg);}
-div[data-testid="stMain"] div[role="radiogroup"] label:has(input:checked) p {color: var(--pill-on-ink) !important;}
+       box-sizing: border-box;}
+div[data-testid="stRadioGroup"] label[data-testid="stRadioOption"] > div {justify-content: center; width: 100%;}
+div[data-testid="stRadioGroup"] label[data-testid="stRadioOption"] > div > div:first-child {display: none;}
+div[data-testid="stRadioGroup"] label[data-testid="stRadioOption"] p {font-weight: 700; font-size: 1rem; white-space: nowrap;
+       margin: 0; color: var(--pill-ink) !important; text-align: center;}
+div[data-testid="stRadioGroup"] > div[data-selected="true"] label[data-testid="stRadioOption"] {
+       background: var(--pill-on-bg); border-color: var(--pill-on-bg);}
+div[data-testid="stRadioGroup"] > div[data-selected="true"] label[data-testid="stRadioOption"] p {
+       color: var(--pill-on-ink) !important;}
 
 /* chat */
 div[data-testid="stChatMessage"] {background: var(--card); border-radius: 18px; padding: 12px 16px;
@@ -69,7 +58,6 @@ div.stButton > button[kind="primary"], div[data-testid="stFormSubmitButton"] > b
        background: #0F766E; color: #FFFFFF; border: none;}
 div.stButton > button[kind="primary"]:hover {background: #16A34A;}
 input, textarea, div[data-baseweb="select"] > div {border-radius: 12px !important;}
-section[data-testid="stSidebar"] {background: var(--card);}
 
 /* age slider */
 div[data-testid="stSlider"] {padding-top: 4px;}
@@ -81,8 +69,23 @@ div[data-testid="stSlider"] [data-testid="stSliderThumbValue"] {color: var(--bra
 """
 
 
+LIGHT = """:root {--bg:#F0FDFA; --card:#FFFFFF; --ink:#1F2937; --muted:#6B7280; --brand:#0F766E; --accent:#16A34A;
+  --link:#075985; --border:rgba(15,118,110,0.18); --shadow:rgba(15,118,110,0.10);
+  --pill-bg:#FFFFFF; --pill-ink:#0F766E; --pill-on-bg:#0F766E; --pill-on-ink:#FFFFFF;}"""
+DARK = """:root {--bg:#0B1B1A; --card:#12302D; --ink:#E5F4F1; --muted:#9DB8B3; --brand:#2DD4BF; --accent:#4ADE80;
+  --link:#7DD3FC; --border:rgba(45,212,191,0.28); --shadow:rgba(0,0,0,0.35);
+  --pill-bg:#12302D; --pill-ink:#99F6E4; --pill-on-bg:#14B8A6; --pill-on-ink:#06201D;}"""
+
+
+def _theme_is_dark():
+    try:
+        return st.context.theme.type == "dark"
+    except Exception:
+        return False
+
+
 def apply_styles():
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(CSS.replace("/*VARS*/", DARK if _theme_is_dark() else LIGHT), unsafe_allow_html=True)
 
 
 def hero(title, subtitle, badge=""):
