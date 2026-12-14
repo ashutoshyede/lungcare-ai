@@ -30,7 +30,19 @@ def _call(path, email, password):
     url = _get("SUPABASE_URL").rstrip("/") + path
     r = requests.post(url, headers={"apikey": _get("SUPABASE_KEY"), "Content-Type": "application/json"},
                       json={"email": email, "password": password}, timeout=20)
-    return r.status_code, (r.json() if r.content else {})
+    try:
+        data = r.json() if r.content else {}
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    return r.status_code, data
+
+
+def _why(code, data, default):
+    """Readable error: our text, plus the status code and whatever Supabase said."""
+    said = data.get("msg") or data.get("error_description") or data.get("message") or data.get("error") or ""
+    return f"{default} ({code}: {said})" if said else f"{default} (status code {code})"
 
 
 def _start_session(email):
@@ -53,7 +65,7 @@ def login(email, password):
     if code == 200 and data.get("access_token"):
         _start_session(email)
         return True, ""
-    return False, data.get("error_description") or data.get("msg") or "Login failed. Check your email and password."
+    return False, _why(code, data, "Login failed. Check your email and password.")
 
 
 def signup(email, password):
@@ -74,7 +86,7 @@ def signup(email, password):
             _start_session(email)
             return True, ""
         return False, "Account created. Check your email to confirm it, then log in."
-    return False, data.get("msg") or data.get("error_description") or "Sign-up failed."
+    return False, _why(code, data, "Sign-up failed.")
 
 
 def is_logged_in():
