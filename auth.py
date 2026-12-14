@@ -3,6 +3,7 @@ Real mode: Supabase Auth (needs SUPABASE_URL and SUPABASE_KEY in Streamlit secre
 Demo mode: used when those secrets are missing. It accepts any valid-looking email, so it is NOT secure."""
 import os
 import re
+from urllib.parse import urlparse
 import requests
 import streamlit as st
 
@@ -27,7 +28,8 @@ def _valid(email, password):
 
 
 def _call(path, email, password):
-    url = _get("SUPABASE_URL").rstrip("/") + path
+    u = urlparse(str(_get("SUPABASE_URL")).strip().strip('"').strip("'"))
+    url = f"{u.scheme}://{u.netloc}" + path  # keep only https://xxxx.supabase.co, drop any extra path like /rest/v1
     r = requests.post(url, headers={"apikey": _get("SUPABASE_KEY"), "Content-Type": "application/json"},
                       json={"email": email, "password": password}, timeout=20)
     try:
