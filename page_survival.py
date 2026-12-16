@@ -32,7 +32,7 @@ def show():
     stage = c2.selectbox("Stage", ["I", "II", "III", "IV"])
     cancer_type = c3.selectbox("Cancer type", ["Adenocarcinoma (LUAD)", "Squamous cell (LUSC)"])
 
-    if st.button("Estimate survival  →", type="primary", use_container_width=True):
+    if st.button("Estimate survival  →", type="primary", width="stretch"):
         fn = predict_curve(age, sex, stage, cancer_type)
 
         st.subheader("Estimated survival probability")
