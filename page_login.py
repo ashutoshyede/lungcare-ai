@@ -16,7 +16,7 @@ def show():
             with st.form("login_form"):
                 email = st.text_input("Email", key="li_email")
                 pw = st.text_input("Password", type="password", key="li_pw")
-                go = st.form_submit_button("Log in", type="primary", use_container_width=True)
+                go = st.form_submit_button("Log in", type="primary", width="stretch")
             if go:
                 ok, msg = auth.login(email, pw)
                 if ok:
@@ -26,7 +26,7 @@ def show():
             with st.form("signup_form"):
                 email2 = st.text_input("Email", key="su_email")
                 pw2 = st.text_input("Password (at least 6 characters)", type="password", key="su_pw")
-                go2 = st.form_submit_button("Create account", type="primary", use_container_width=True)
+                go2 = st.form_submit_button("Create account", type="primary", width="stretch")
             if go2:
                 ok, msg = auth.signup(email2, pw2)
                 if ok:
