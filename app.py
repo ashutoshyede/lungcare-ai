@@ -4,6 +4,8 @@ import streamlit as st
 st.set_page_config(page_title="LungCare AI", page_icon="🫁", layout="centered")
 
 from knowledge import KB
+from config import OLLAMA_DEFAULT_URL, OLLAMA_DEFAULT_MODEL
+import llm
 from styles import apply_styles, hero
 import auth
 import page_login
@@ -27,14 +29,18 @@ with st.sidebar:
         st.rerun()
     st.divider()
     st.header("Settings")
-    _typed_key = st.text_input("Gemini API key", type="password",
-                               help="Needed only for the chatbot. Do not share it with anyone.")
-    _env_key = os.environ.get("GEMINI_API_KEY", "")
-    api_key = _typed_key.strip() or _env_key
-    if _env_key and not _typed_key.strip():
-        st.caption("This app has a shared key, so you do not need to enter your own.")
-    custom_model = st.text_input("Model name (optional)", value="",
-                                 help="Leave blank and the app will try its default models automatically.")
+    ollama_url = st.text_input("Ollama address", value=OLLAMA_DEFAULT_URL,
+                               help="Ollama runs on your own computer. The default address is usually right.")
+    _models = llm.list_models(ollama_url)
+    if _models is None:
+        st.error("Ollama is not running. Open the Ollama app, then press R to refresh.")
+        model = st.text_input("Model name", value=OLLAMA_DEFAULT_MODEL)
+    elif not _models:
+        st.warning(f"Ollama is running, but no model is installed. In a terminal run: ollama pull {OLLAMA_DEFAULT_MODEL}")
+        model = st.text_input("Model name", value=OLLAMA_DEFAULT_MODEL)
+    else:
+        _idx = next((i for i, n in enumerate(_models) if n.startswith(OLLAMA_DEFAULT_MODEL.split(":")[0])), 0)
+        model = st.selectbox("Model", _models, index=_idx)
     if st.button("Clear chat"):
         st.session_state.messages = []
         st.rerun()
@@ -51,11 +57,11 @@ st.warning(
 
 # ---------------------------------------------------------------- pages
 if page == "💬 Chat":
-    page_chat.show(api_key, custom_model)
+    page_chat.show(model, ollama_url)
 elif page == "📈 Survival":
     page_survival.show()
 else:
     page_medicine.show()
 
 st.divider()
-st.caption("Survival model: penalized Cox, trained on TCGA-LUAD + TCGA-LUSC clinical data. Chatbot: Google Gemini + built-in knowledge base.")
+st.caption("Survival model: penalized Cox, trained on TCGA-LUAD + TCGA-LUSC clinical data. Chatbot: local Ollama model + built-in knowledge base.")
