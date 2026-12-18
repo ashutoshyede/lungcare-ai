@@ -79,7 +79,7 @@ def _base(url):
 def list_models(url=""):
     """Names of installed models, or None if Ollama is not reachable."""
     try:
-        r = requests.get(_base(url) + "/api/tags", timeout=2)
+        r = requests.get(_base(url) + "/api/tags", timeout=5)
         r.raise_for_status()
         return [m["name"] for m in r.json().get("models", [])]
     except Exception:
