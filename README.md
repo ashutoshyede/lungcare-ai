@@ -2,7 +2,7 @@
 
 A lung cancer information chatbot and survival estimator, built with Streamlit.
 
-**🔗 Live app:** https://lungcare-ai-qtmn47oahebuk6ngkdmsjb.streamlit.app/
+**🔗 Live app:** http://localhost:8501
 
 > ⚠️ **Disclaimer:** This is a student research project. It is **not** a medical device and does **not** give diagnosis or treatment advice. Always consult a qualified doctor.
 
