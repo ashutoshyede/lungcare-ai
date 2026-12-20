@@ -4,7 +4,7 @@ import streamlit as st
 st.set_page_config(page_title="LungCare AI", page_icon="🫁", layout="centered")
 
 from knowledge import KB
-from config import OLLAMA_DEFAULT_URL, OLLAMA_DEFAULT_MODEL
+from config import OLLAMA_DEFAULT_URL, OLLAMA_DEFAULT_MODEL, LANGUAGES
 import llm
 from styles import apply_styles, hero
 import auth
@@ -47,6 +47,7 @@ with st.sidebar:
     else:
         _idx = next((i for i, n in enumerate(_models) if n.startswith(OLLAMA_DEFAULT_MODEL.split(":")[0])), 0)
         model = st.selectbox("Model", _models, index=_idx)
+    language = st.selectbox("Reply language", LANGUAGES)
     if st.button("Clear chat"):
         st.session_state.messages = []
         st.rerun()
@@ -67,7 +68,7 @@ st.warning(
 
 # ---------------------------------------------------------------- pages
 if page == "💬 Chat":
-    page_chat.show(model, ollama_url)
+    page_chat.show(model, ollama_url, language)
 elif page == "📈 Survival":
     page_survival.show()
 elif page == "💊 Medicine":

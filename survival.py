@@ -49,7 +49,8 @@ def surv_at(fn, years):
 
 
 SURV_TRIGGER = re.compile(
-    r"(surviv|jee?y|jiy|bachn|bacheg|chance|prognos|estimate|andaz|umeed|life expect|kitne saal|how long)",
+    r"(surviv|jee?y|jiy|bachn|bacheg|chance|prognos|estimate|andaz|umeed|life expect|kitne saal|how long"
+    r"|जीवित|ज़िंदा|जिंदा|बचने|बचेगा|बचेंगे|कितने\s*साल|उम्मीद|अनुमान|सर्वाइवल)",
     re.I,
 )
 

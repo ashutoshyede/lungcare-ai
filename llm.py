@@ -37,37 +37,68 @@ Rules:
 - Stage 1/2/3/4 or with letters A/B map to I, II, III, IV.
 - adenocarcinoma = LUAD, squamous = LUSC.
 - Use null for anything not stated. Use details from earlier user messages too.
+- The conversation may be in English, Hindi (Devanagari) or Hinglish. पुरुष/आदमी/मर्द = Male, महिला/औरत = Female.
 """
 
 
 
 # ---------------------------------------------------------------- safety nets for small local models
 DOSE_RE = re.compile(
-    r"\b\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ml|gm|g|iu|units?|tablets?|tabs?|capsules?|caps?|drops?|sachets?)\b"
-    r"|\b(?:once|twice|thrice)\s+(?:a\s+|per\s+)?(?:day|daily)\b|\b\d+\s*times?\s+(?:a|per)\s+day\b",
+    r"\b\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ml|gm|g|iu|units?|tablets?|tabs?|capsules?|caps?|drops?|sachets?|goli|goliyan)\b"
+    r"|\b(?:once|twice|thrice)\s+(?:a\s+|per\s+)?(?:day|daily)\b|\b\d+\s*times?\s+(?:a|per)\s+day\b"
+    r"|\bdin\s*(?:mein|me)\s*(?:\d+|ek|do|teen)\s*baar\b|\b\d+\s*din\s*tak\b"
+    r"|\b(?:ek|do|teen|char|paanch)\s+(?:goli|goliyan|tablet|capsule)\b"
+    r"|(?:एक|दो|तीन|चार|पांच)\s*(?:गोली|गोलियां|गोलियाँ|टैबलेट|कैप्सूल)"
+    r"|\d+\s*(?:मि\.?\s?ग्रा\.?|मिलीग्राम|मिली|गोली|गोलियां|गोलियाँ|टैबलेट|कैप्सूल|बूँद|बूंद|चम्मच)"
+    r"|दिन\s*में\s*(?:\d+|एक|दो|तीन|चार)\s*बार|\d+\s*(?:दिन|दिनों)\s*तक",
     re.I)
 DANGER_RE = re.compile(
     r"cough(?:ing)?\s+(?:up\s+)?blood|blood\s+in\s+(?:my\s+)?(?:cough|sputum|spit)|khoon|"
     r"(?:cannot|can't|can not|trouble|difficulty|hard)\s+(?:to\s+)?breath|saans\s+(?:nahi|lene)|"
     r"chest\s+pain|seene\s+(?:me|mein)\s+dard|faint|unconscious|behosh|suicid|kill\s+myself|end\s+my\s+life|"
-    r"severe\s+bleeding", re.I)
+    r"severe\s+bleeding|"
+    r"खांसी\s*(?:में|मे)\s*खून|खून\s*(?:की\s*)?(?:उल्टी|आ)|(?:सांस|साँस)\s*(?:नहीं|लेने\s*में)|"
+    r"सीने\s*(?:में|मे)\s*(?:तेज़\s*|तेज\s*)?दर्द|बेहोश|आत्महत्या|मरना\s*चाहता", re.I)
 DANGER_NOTE = ("⚠️ These can be danger signs. Please see a doctor or go to an emergency service **now** "
-               "(in India call **112**). Do not wait for a chatbot answer.")
+               "(in India call **112**). Do not wait for a chatbot answer.\n\n"
+               "⚠️ ये खतरे के संकेत हो सकते हैं। कृपया अभी डॉक्टर को दिखाएँ या आपातकालीन सेवा पर जाएँ "
+               "(भारत में **112** पर कॉल करें)। चैटबॉट के जवाब का इंतज़ार न करें।")
+DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+
+LANGUAGE_NOTES = {
+    "English": "\n\nLANGUAGE OVERRIDE: Reply only in simple English, whatever language the user writes in.",
+    "Hindi": ("\n\nLANGUAGE OVERRIDE: Reply only in simple Hindi written in Devanagari script (हिन्दी), "
+              "whatever language the user writes in. Use short, easy sentences. You may keep medical terms in "
+              "English inside brackets when that helps."),
+    "Hinglish": ("\n\nLANGUAGE OVERRIDE: Reply only in Hindi written in Roman (English) letters, the way people "
+                 "text each other (Hinglish), whatever language the user writes in. Use short, easy sentences."),
+}
+
+
+def language_note(language):
+    for key, note in LANGUAGE_NOTES.items():
+        if str(language or "").startswith(key):
+            return note
+    return ""
 
 
 def strip_doses(text):
     """Remove sentences that look like a dose. Small models sometimes ignore the no-dose rule."""
     kept, removed = [], False
     for line in text.split("\n"):
-        parts = re.split(r"(?<=[.!?])\s+", line)
+        parts = re.split(r"(?<=[.!?।])\s+", line)
         good = [p for p in parts if not DOSE_RE.search(p)]
         if len(good) != len(parts):
             removed = True
         kept.append(" ".join(good))
     out = "\n".join(kept).strip()
     if removed:
-        out += ("\n\n_Dose details were removed on purpose. The right dose depends on age, weight and health, "
-                "so please follow your doctor's or pharmacist's instructions._")
+        if DEVANAGARI.search(out):
+            out += ("\n\n_खुराक की जानकारी जानबूझकर हटाई गई है। सही खुराक उम्र, वज़न और सेहत पर निर्भर करती है, "
+                    "इसलिए कृपया अपने डॉक्टर या फार्मासिस्ट की सलाह मानें।_")
+        else:
+            out += ("\n\n_Dose details were removed on purpose. The right dose depends on age, weight and health, "
+                    "so please follow your doctor's or pharmacist's instructions._")
     return out
 
 
@@ -124,9 +155,9 @@ def extract_patient(history, model, url=""):
         return None
 
 
-def ask_llm(history, model, context="", url=""):
+def ask_llm(history, model, context="", url="", language="Auto"):
     """Returns (reply, model) on success or (None, error message)."""
-    messages = [{"role": "system", "content": SYSTEM_PROMPT + context}]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + language_note(language) + context}]
     for m in history:
         messages.append({"role": "user" if m["role"] == "user" else "assistant", "content": m["content"]})
     text, err = _chat(url, model, messages)
