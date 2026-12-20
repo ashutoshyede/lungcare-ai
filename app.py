@@ -12,13 +12,19 @@ import page_login
 import page_chat
 import page_survival
 import page_medicine
+import page_privacy
+import status
 
 apply_styles()
+auth.housekeeping()
+auth.try_restore()
 
 # ---------------------------------------------------------------- login gate
 if not auth.is_logged_in():
     page_login.show()
     st.stop()
+
+auth.save_cookie()
 
 # ---------------------------------------------------------------- sidebar (settings)
 with st.sidebar:
@@ -44,12 +50,16 @@ with st.sidebar:
     if st.button("Clear chat"):
         st.session_state.messages = []
         st.rerun()
+    with st.expander("🩺 System status"):
+        if st.button("Check now"):
+            for _name, _ok, _detail in status.run_checks(ollama_url, model):
+                st.write(("✅ " if _ok else "➖ " if _ok is None else "❌ ") + f"**{_name}:** {_detail}")
     st.caption(f"Knowledge base: {len(KB)} entries")
     st.caption("Research prototype. Not a substitute for a doctor's advice.")
 
 # ---------------------------------------------------------------- header and navigation
 hero(f"Hello, {auth.user_name()} 👋", "How can I help you today?")
-page = st.radio("Page", ["💬 Chat", "📈 Survival", "💊 Medicine"], horizontal=True, label_visibility="collapsed")
+page = st.radio("Page", ["💬 Chat", "📈 Survival", "💊 Medicine", "🔒 Privacy"], horizontal=True, label_visibility="collapsed")
 st.warning(
     "This is for learning and research only. It is not a diagnosis or medical advice. "
     "Always verify any medicine or treatment with your doctor before using it."
@@ -60,8 +70,10 @@ if page == "💬 Chat":
     page_chat.show(model, ollama_url)
 elif page == "📈 Survival":
     page_survival.show()
-else:
+elif page == "💊 Medicine":
     page_medicine.show()
+else:
+    page_privacy.show()
 
 st.divider()
 st.caption("Survival model: penalized Cox, trained on TCGA-LUAD + TCGA-LUSC clinical data. Chatbot: local Ollama model + built-in knowledge base.")

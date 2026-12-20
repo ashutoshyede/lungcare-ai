@@ -57,3 +57,38 @@ def update_medicine(med_id, fields):
 
 def delete_medicine(med_id):
     _req("DELETE", "medicines", params={"id": f"eq.{med_id}"}, prefer="return=minimal")
+
+
+# ---------------------------------------------------------------- survival history
+def add_estimate(row):
+    _req("POST", "survival_history", body=row, prefer="return=minimal")
+
+
+def list_estimates():
+    return _req("GET", "survival_history", params={"select": "*", "order": "created_at.asc"}) or []
+
+
+def delete_estimates():
+    _req("DELETE", "survival_history", params={"id": "not.is.null"}, prefer="return=minimal")
+
+
+# ---------------------------------------------------------------- export and delete account
+def _clean(row):
+    """Leave out internal database ids, so the file only holds things the user can read."""
+    return {k: v for k, v in row.items() if k not in ("id", "user_id", "updated_at")}
+
+
+def export_all():
+    u = st.session_state.get("user") or {}
+    return {
+        "exported_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "account_email": u.get("email"),
+        "cancer_details": _clean(get_profile()),
+        "medicines": [_clean(m) for m in list_medicines()],
+        "saved_survival_estimates": [_clean(e) for e in list_estimates()],
+    }
+
+
+def delete_account():
+    """Deletes the logged-in user's account and, by cascade, all their data."""
+    _req("POST", "rpc/delete_my_account", body={})

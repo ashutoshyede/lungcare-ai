@@ -3,6 +3,7 @@ Real mode: Supabase Auth (needs SUPABASE_URL and SUPABASE_KEY in Streamlit secre
 Demo mode: used when those secrets are missing. It accepts any valid-looking email, so it is NOT secure."""
 import os
 import re
+import urllib.parse
 from urllib.parse import urlparse
 import requests
 import streamlit as st
@@ -132,5 +133,51 @@ def user_name():
 
 
 def logout():
-    for k in ("user", "messages", "awaiting_patient"):
+    for k in ("user", "messages", "awaiting_patient", "surv_result", "_cookie_saved", "profile_export"):
         st.session_state.pop(k, None)
+    st.session_state["no_restore"] = True
+    st.session_state["_clear_cookie"] = True
+
+
+# ---------------------------------------------------------------- stay signed in after a page refresh
+# The refresh token is kept in a browser cookie (30 days). Logging out removes it.
+COOKIE = "lc_rt"
+
+
+def _js(code):
+    st.html(f"<script>{code}</script>", unsafe_allow_javascript=True)
+
+
+def save_cookie():
+    rt = (st.session_state.get("user") or {}).get("refresh_token")
+    if not rt or st.session_state.get("_cookie_saved") == rt:
+        return
+    safe = urllib.parse.quote(rt, safe="")
+    _js("document.cookie = '" + COOKIE + "=" + safe + "; max-age=2592000; path=/; SameSite=Strict'"
+        " + (location.protocol === 'https:' ? '; Secure' : '');")
+    st.session_state["_cookie_saved"] = rt
+
+
+def housekeeping():
+    """Runs at the top of every page load: removes the cookie right after a logout."""
+    if st.session_state.pop("_clear_cookie", False):
+        _js("document.cookie = '" + COOKIE + "=; max-age=0; path=/';")
+
+
+def try_restore():
+    """If a valid cookie exists, sign the user in again without asking for the password."""
+    if is_logged_in() or not real_auth_ready():
+        return
+    if st.session_state.get("no_restore") or st.session_state.get("restore_tried"):
+        return
+    st.session_state["restore_tried"] = True
+    raw = st.context.cookies.get(COOKIE)
+    if not raw:
+        return
+    try:
+        code, data = _post("/auth/v1/token?grant_type=refresh_token", {"refresh_token": urllib.parse.unquote(raw)})
+    except requests.RequestException:
+        return
+    email = (data.get("user") or {}).get("email")
+    if code == 200 and data.get("access_token") and email:
+        _start_session(email, data)
