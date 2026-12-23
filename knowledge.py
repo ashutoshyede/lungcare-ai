@@ -151,10 +151,31 @@ KB = [
 ]
 
 
+# More entries (chemotherapy side effects, breathlessness, quitting smoking, common illnesses, ...)
+from knowledge_extra import KB_EXTRA
+KB.extend(KB_EXTRA)
+
+
+# Extra everyday phrasings (English, Hindi, Hinglish) so common questions find the right entry first
+SEARCH_BOOST = {
+    "Eating well and loss of appetite during cancer treatment":
+        "what to eat eat eating foods meals diet during cancer treatment what should I eat khana kya khayein",
+    "Quitting smoking or tobacco: tips and free help in India":
+        "how to quit smoking give up smoking stop smoking help to quit smoking tambaku kaise chhode cigarette kaise chhode "
+        "smoking kaise chhode सिगरेट कैसे छोड़ें धूम्रपान कैसे छोड़ें तंबाकू कैसे छोड़ें",
+    "Dizziness": "I feel dizzy feeling dizzy dizzy spells giddy मुझे चक्कर आ रहे हैं चक्कर आ रहे हैं mujhe chakkar aa rahe hain",
+    "Dehydration: signs and what to do":
+        "signs of dehydration symptoms of dehydration dehydrated शरीर में पानी की कमी के लक्षण निर्जलीकरण के लक्षण पानी की कमी के लक्षण",
+    "Shortness of breath: easing it and when it is an emergency":
+        "shortness of breath what can I do for shortness of breath breathing difficulty सांस फूल रही है सांस नहीं आ रही सांस लेने में दिक्कत साँस फूलना saans phool rahi hai saans phoolna saans ki dikkat breathless",
+    "Fever: what to do": "I have a fever fever high temperature fever at home bukhaar hai",
+}
+
 # Hindi (Devanagari) search words, so Hindi questions find the right entries
 HINDI_KEYWORDS = {'Lung cancer: the two main types': 'प्रकार किस्में कितने प्रकार कौन कौन से', 'Non-small cell lung cancer (NSCLC) subtypes': 'नॉन स्मॉल सेल एडेनोकार्सिनोमा स्क्वैमस उपप्रकार', 'Small cell lung cancer (SCLC)': 'स्मॉल सेल तेज़ी से बढ़ने वाला', 'Risk factors for lung cancer': 'कारण जोखिम धूम्रपान सिगरेट बीड़ी तंबाकू रेडॉन एस्बेस्टस प्रदूषण', 'Symptoms of lung cancer': 'लक्षण संकेत खांसी सांस फूलना सीने में दर्द वजन घटना थकान आवाज़ बैठना', 'Danger signs: when to see a doctor urgently': 'खतरा खतरे के संकेत आपातकाल तुरंत डॉक्टर खांसी में खून सांस लेने में तकलीफ सीने में तेज़ दर्द बेहोशी', 'How lung cancer is diagnosed': 'जांच निदान सीटी स्कैन बायोप्सी एक्स-रे पेट स्कैन ब्रोंकोस्कोपी कैसे पता चलता है', 'Stages of lung cancer (NSCLC)': 'स्टेज चरण पहला दूसरा तीसरा चौथा स्टेज 3 स्टेज 4 मतलब', 'Treatment options for lung cancer (overview)': 'इलाज उपचार सर्जरी ऑपरेशन रेडिएशन कीमोथेरेपी इम्यूनोथेरेपी टार्गेटेड थेरेपी', 'Names of lung cancer medicines (information only, doctor must prescribe)': 'दवा दवाई कैंसर की दवाइयां नाम', 'Lung cancer screening': 'स्क्रीनिंग जांच लो डोज़ सीटी कौन करवाए धूम्रपान करने वाले', 'Prevention: lowering lung cancer risk': 'बचाव रोकथाम कैसे बचें धूम्रपान छोड़ना तंबाकू छोड़ना', 'Survival, prognosis and what the numbers mean': 'जीवित रहने की संभावना सर्वाइवल कितने साल जिएगा उम्मीद पूर्वानुमान आंकड़े', 'About the LungCare AI survival model (this project)': 'मॉडल प्रोजेक्ट सटीकता कैसे काम करता है', 'Fever: what to do': 'बुखार तापमान तेज़ बुखार पैरासिटामोल डेंगू मलेरिया', 'Common cold and flu': 'सर्दी ज़ुकाम नज़ला फ्लू छींक बहती नाक', 'Cough': 'खांसी सूखी खांसी बलगम टीबी क्षय रोग', 'Headache': 'सिरदर्द सर में दर्द माइग्रेन', 'Sore throat': 'गले में दर्द गला खराब टॉन्सिल खराश', 'Acidity and heartburn': 'एसिडिटी सीने में जलन गैस पेट दर्द अपच', 'Diarrhea and dehydration': 'दस्त पतले दस्त लूज़ मोशन ओआरएस पानी की कमी उल्टी', 'Body pain and muscle ache': 'बदन दर्द मांसपेशियों में दर्द जोड़ों का दर्द कमर दर्द कमज़ोरी'}
 for _i, _e in enumerate(KB):
     _extra = HINDI_KEYWORDS.get(_e["title"], "")
+    _extra += " " + SEARCH_BOOST.get(_e["title"], "")
     if _i < 14:  # the first 14 entries are about lung cancer; the rest are common illnesses
         _extra += " फेफड़ों के कैंसर"
     _e["keywords"] += " " + _extra
